@@ -46,9 +46,9 @@ Real digital arrests happen on video. Pune cyber police say the scammers use a m
 
 | Part | Model | Job |
 |---|---|---|
-| Director | Gemini 3.8 Live (Vertex AI), audio and camera frames in | Hears and watches the elder and picks the officer's next line through function calls. Decides when to flip to the coach. |
+| Director | Gemini 3.8 Live (Vertex AI), audio and camera frames in | Hears and watches the elder and picks the officer's next line through function calls (median 1.44 s per decision in testing). Decides when to flip to the coach. |
 | Officer voice | Gemini 3.8 Flash TTS, Indian voice `mr-in-assistant-2` | Speaks the officer's Hindi lines in a natural Maharashtrian male voice. |
-| Coach | Gemini 3.8 Live, or 3.8 Flash + TTS (being tested) | Coaches in Marathi after the flip and answers the elder's questions. |
+| Coach | Gemini 3.5 Flash-Lite + 3.8 Flash TTS | Writes and speaks the Marathi coaching after the flip, in an Indian voice. The first sentence is pre-recorded, so it starts 0.4 s after the flip. |
 | Scorecard | Gemini 3.8 Flash, structured JSON output | Lists the tricks with timestamps and quotes, the slip moment and a family report, in Marathi. |
 | Officer scene | Gemini 3.1 Flash Image | One image of a made-up officer at his desk in a police office. |
 | Talking video | Wan 2.2 S2V (open source) | Turns that image and each voice line into a lip-synced talking clip. |

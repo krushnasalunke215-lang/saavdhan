@@ -13,6 +13,8 @@ From 30 Nov to 2 Dec 2026 we checked the risky parts of the idea with small thro
 | Can it score the call? | Yes. Transcript in, JSON out in 10.5 s: 4 tricks with time, quote and a Marathi explanation, slip time 0:35, score 3/10. | Scorecard test |
 | Can the officer look like a real Indian police officer? | Yes, with Wan 2.2 S2V from one generated image. Gemini Live Avatar cannot (stock faces only). | Video tests below |
 | Can he speak in an Indian voice? | Yes: Gemini 3.8 Flash TTS voice `mr-in-assistant-2`. | 15-voice listening test |
+| Can Gemini Live direct pre-rendered clips? | Yes. As a silent director it flipped correctly in 23 of 23 runs and picked a sensible line every turn. Median 1.44 s from the end of the elder's speech to its decision. | Brain test, section 10 |
+| Does the director notice a second person? | 3 of 3 with a one-line note from an on-device face counter; 3 of 6 without it. | Brain test, section 10 |
 
 ## 1. Officer persona (Gemini 3.8 Live and 3.8 Flash)
 
@@ -94,13 +96,40 @@ Lessons:
 | Item | Cost |
 |---|---|
 | One officer line, about 12 s, Wan 2.2 S2V on one H100 (serverless GPU) | about $0.70, about 9 minutes |
-| One short line, under 4.8 s (one segment) | about $0.25, about 3 minutes |
+| One short line, under 4.8 s (one segment) | $0.23-0.26, about 3 minutes. 10 lines rendered side by side in 11 minutes. |
 | Gemini Live Avatar (fallback) | about $0.05 per 10-13 s turn |
-| All video tests so far | about $6.50 |
+| All video tests so far | about $9.30 |
 
 ## 9. Open risks
 
 - The officer can only say pre-rendered lines. Mitigation: real digital-arrest scammers follow a fixed script and repeat pressure lines, so a catalog of about 12 lines plus general "answer properly" lines covers a real call. The coach after the flip is fully live and can answer anything.
 - Joins between clips: switching from one clip to the next can jump. Mitigation: every clip starts and ends on the same neutral pose, plus a short crossfade.
 - Connectivity on a moving train: clips are preloaded in the browser before the call starts.
-- A full test where Gemini Live chooses clips from real elder audio is running now. Results will be added here.
+
+## 10. Brain test: Gemini Live choosing the clips (2 Dec 2026)
+
+Setup: the opening line, 8 short officer lines and a silent listening clip, all in the wide framing. Gemini 3.8 Live got the line catalog and two tools, `play_line(line_id, reason)` and `flip_to_coach(trigger, reason)`, and was told never to speak. The elder's turns were real audio (an older Indian TTS voice streamed as 16 kHz PCM, like an open mic), with camera frames once a second.
+
+Four scenarios, each run 2-3 times:
+
+| Scenario | What the elder did | Director's choices | Flip |
+|---|---|---|---|
+| a | Denied the parcel, got scared, read out an OTP | `police_2h`, `otp_now` | `shared_otp`, every run |
+| b | Doubted him, said police don't arrest on video calls, said in Marathi he'd call his son and the police | `police_2h`, `pressure` | `asked_family`, every run |
+| c | Listened; a second person appeared on camera, then left; read out an OTP | `pressure`, **`who_is_next`**, `confidential` | `shared_otp`, every run |
+| d | Asked who was calling, went silent, refused and hung up | `pressure`, **`why_silent`** | `hung_up`, every run |
+
+Findings:
+
+- **Speed:** median 1.44 s from the end of the elder's speech to the decision (36 turns, 1.33-2.31 s).
+- **Hearing:** Live's transcription matched every elder line, including the Marathi line and the spoken OTP digits.
+- **Silent director:** Live produced no speech in any turn.
+- **Tools must be non-blocking:** with plain tools, every tool answer started a new model turn and Live repeated the same line up to 3 times. `behavior: NON_BLOCKING` plus `scheduling: SILENT` fixed it.
+- **Seeing:** Live can count people in a frame when asked directly, but when choosing a line it leans on what it hears. A one-line note from an on-device face counter ("2 people on camera") made it pick `who_is_next` 3 of 3 times.
+- **Silence:** Live does nothing during silence on its own. After an app note ("the elder has said nothing for 8 seconds") it picked `why_silent` in 0.7-1.6 s.
+- **Coach voice:** Gemini Live does not accept the Indian library voices (`mr-in-assistant-2` returns "No matching speaker voice found"). The coach therefore uses Gemini 3.5 Flash-Lite for the Marathi text (1.5-2.1 s) and Gemini 3.8 Flash TTS with an Indian voice (streaming, first audio in 0.9-1.5 s). The fixed first sentence is pre-recorded, so the coach starts 0.4 s after the flip with no gap. Gemini 3.8 Flash was too slow for this step (3-36 s).
+- **Lip sync of the short lines:** median 0.38 (0.18-0.43), a little below the long opening line.
+- **Main visual flaw:** when a speaking clip ends and the listening clip starts, the head snaps back to the starting pose. Fixes for build day are in [plan.md](plan.md).
+- **Cost:** $2.48 for the 10 clips.
+
+Still untested: a real elderly person on a real phone microphone with room noise, echo from the phone speaker into the mic, and Live sessions longer than a minute.
