@@ -103,7 +103,7 @@ Lessons:
 ## 9. Open risks
 
 - The officer can only say pre-rendered lines. Mitigation: real digital-arrest scammers follow a fixed script and repeat pressure lines, so a catalog of about 12 lines plus general "answer properly" lines covers a real call. The coach after the flip is fully live and can answer anything.
-- Joins between clips: switching from one clip to the next can jump. Mitigation: every clip starts and ends on the same neutral pose, plus a short crossfade.
+- Joins between clips: every clip starts from the same photo pose, but by the end of a line the head has moved, so the switch back to the listening clip jumps (see section 10). Mitigation: cut each line where the head is closest to the starting pose, and use a longer crossfade.
 - Connectivity on a moving train: clips are preloaded in the browser before the call starts.
 
 ## 10. Brain test: Gemini Live choosing the clips (2 Dec 2026)
