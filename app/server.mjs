@@ -101,8 +101,8 @@ app.get('/api/status', (_req, res) => {
 
 app.post('/api/anam-token', async (_req, res) => {
   const token = await createToken();
-  if (!token) {
-    res.status(503).json({ error: 'no_avatar' });
+  if (!token || !token.sessionToken) {
+    res.status(503).json({ error: 'no_avatar', reasons: token?.reasons || [] });
     return;
   }
   res.json(token);

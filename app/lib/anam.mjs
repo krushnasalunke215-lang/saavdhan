@@ -22,20 +22,6 @@ export const AVATAR = {
   }
 };
 
-async function canStart(acc) {
-  const res = await fetch('https://api.anam.ai/v1/sessions/concurrency', {
-    method: 'GET',
-    headers: { Authorization: `Bearer ${acc.key}` },
-    signal: AbortSignal.timeout(20000)
-  });
-  if (!res.ok) {
-    log('[anam]', acc.id, 'concurrency status', res.status);
-    return false;
-  }
-  const data = await res.json();
-  return data.canStartSession !== false;
-}
-
 function buildBody(acc) {
   return {
     clientLabel: AVATAR.clientLabel,
@@ -49,10 +35,23 @@ function buildBody(acc) {
 }
 
 export async function createToken() {
+  const reasons = [];
   for (const acc of ACCOUNTS) {
     try {
-      if (!(await canStart(acc))) {
+      const resConc = await fetch('https://api.anam.ai/v1/sessions/concurrency', {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${acc.key}` },
+        signal: AbortSignal.timeout(20000)
+      });
+      if (!resConc.ok) {
+        log('[anam]', acc.id, 'concurrency status', resConc.status);
+        reasons.push(`${acc.id}:conc_${resConc.status}`);
+        continue;
+      }
+      const conc = await resConc.json();
+      if (conc.canStartSession === false) {
         log('[anam]', acc.id, 'busy (concurrency false)');
+        reasons.push(`${acc.id}:busy`);
         continue;
       }
       const res = await fetch('https://api.anam.ai/v1/auth/session-token', {
@@ -66,6 +65,7 @@ export async function createToken() {
       });
       if (!res.ok) {
         log('[anam]', acc.id, 'token error', res.status);
+        reasons.push(`${acc.id}:tok_${res.status}`);
         continue;
       }
       const data = await res.json();
@@ -73,11 +73,13 @@ export async function createToken() {
         log('[anam]', acc.id, 'token issued');
         return { sessionToken: data.sessionToken, account: acc.id };
       }
+      reasons.push(`${acc.id}:no_tok`);
     } catch (err) {
       log('[anam]', acc.id, 'error:', err.message);
+      reasons.push(`${acc.id}:err`);
     }
   }
-  return null;
+  return { error: 'no_avatar', reasons };
 }
 
 export async function stopSession(id, accountId) {

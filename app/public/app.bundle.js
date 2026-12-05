@@ -6508,11 +6508,13 @@ function sendOfficerSlices(uint8) {
 }
 function watchAnamAudio(stream) {
   if (S.anaRaf) cancelAnimationFrame(S.anaRaf);
-  if (S.anaCtx) {
-    S.anaCtx.close().catch(() => {
+  if (!S.anaCtx) {
+    S.anaCtx = new AudioContext();
+  }
+  if (S.anaCtx.state === "suspended") {
+    S.anaCtx.resume().catch(() => {
     });
   }
-  S.anaCtx = new AudioContext();
   const src = S.anaCtx.createMediaStreamSource(stream);
   const analyser = S.anaCtx.createAnalyser();
   analyser.fftSize = 512;
@@ -6546,8 +6548,16 @@ async function startAvatar() {
     return;
   }
   try {
-    const res = await fetch("/api/anam-token", { method: "POST" });
+    const res = await fetch("/api/anam-token", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}"
+    });
     if (!res.ok) {
+      const info = await res.json().catch(() => ({}));
+      const reasonTxt = Array.isArray(info.reasons) && info.reasons.length ? info.reasons.join(", ") : `HTTP ${res.status}`;
+      console.warn("no_avatar:", reasonTxt);
+      setDbg(`no_avatar: ${reasonTxt}`);
       enableStillFallback();
       return;
     }
@@ -6555,6 +6565,7 @@ async function startAvatar() {
     if (S.flipped) return;
     const client = createClient(sessionToken, { disableInputAudio: true });
     S.client = client;
+    let videoStarted = false;
     client.addListener(AnamEvent.SESSION_READY, (id) => {
       console.log("anam session ready", account, id);
       if (S.flipped || !S.ws || S.ws.readyState !== WebSocket.OPEN) {
@@ -6576,9 +6587,12 @@ async function startAvatar() {
     client.addListener(AnamEvent.VIDEO_PLAY_STARTED, () => {
       if (S.flipped) return;
       console.log("anam video play started");
+      videoStarted = true;
       $("veil").classList.add("hide");
-      S.avatarReadyPending = true;
-      maybeSendAvatarReady();
+      if (S.audioIn) {
+        S.avatarReadyPending = true;
+        maybeSendAvatarReady();
+      }
     });
     client.addListener(AnamEvent.AUDIO_STREAM_STARTED, (stream) => {
       if (S.flipped) return;
@@ -6586,6 +6600,14 @@ async function startAvatar() {
       audio.srcObject = stream;
       audio.autoplay = true;
       audio.play().catch(() => {
+        if (S.anaCtx) {
+          try {
+            if (S.anaCtx.state === "suspended") S.anaCtx.resume().catch(() => {
+            });
+            S.anaCtx.createMediaStreamSource(stream).connect(S.anaCtx.destination);
+          } catch {
+          }
+        }
       });
       watchAnamAudio(stream);
     });
@@ -6610,8 +6632,14 @@ async function startAvatar() {
       sampleRate: 24e3,
       channels: 1
     });
+    if (videoStarted || !$("officer").paused) {
+      $("veil").classList.add("hide");
+      S.avatarReadyPending = true;
+      maybeSendAvatarReady();
+    }
   } catch (err) {
     console.warn("avatar failed, using still photo:", err);
+    setDbg(`avatar err: ${err.message}`);
     if (!S.flipped) enableStillFallback();
   }
 }
@@ -6906,6 +6934,28 @@ function openCallSocket() {
     }
   };
 }
+function unlockAudio() {
+  try {
+    if (!S.playCtx) {
+      S.playCtx = new AudioContext({ sampleRate: 24e3 });
+    }
+    if (S.playCtx.state === "suspended") S.playCtx.resume().catch(() => {
+    });
+    const b = S.playCtx.createBuffer(1, 1, 24e3);
+    const s = S.playCtx.createBufferSource();
+    s.buffer = b;
+    s.connect(S.playCtx.destination);
+    s.start(0);
+    S.playNextTime = S.playCtx.currentTime;
+  } catch {
+  }
+  try {
+    if (!S.anaCtx) S.anaCtx = new AudioContext();
+    if (S.anaCtx.state === "suspended") S.anaCtx.resume().catch(() => {
+    });
+  } catch {
+  }
+}
 async function beginCall() {
   Object.assign(S, {
     ws: null,
@@ -6922,6 +6972,7 @@ async function beginCall() {
     officerAudibleUntil: 0,
     playNextTime: 0
   });
+  unlockAudio();
   $("officer").hidden = false;
   $("officerStill").hidden = true;
   $("veil").classList.remove("hide");
