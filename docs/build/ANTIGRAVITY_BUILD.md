@@ -3,6 +3,7 @@
 > **11:40 UPDATE: use Vertex AI, not the free key.** Every Gemini endpoint below has been switched to Vertex (hackathon project `gdp-event-ciuati`). Read `VERTEX_SWITCH.md` first. There is no daily TTS cap on Vertex: ignore any '10 requests per day' / `gemini-3.8-flash-lite-tts` fallback text below. Deploy with `--project gdp-event-ciuati`.
 
 
+
 Rewritten at 03:40 on 5 Dec, after a night of testing, into **strict steps for a weak coding agent**. Every step has: the goal, the files, the prompt to paste, the facts the agent cannot guess, a check you can verify in under two minutes, and a time box.
 
 **Before step 1: paste `AGENT_RULES.md` as your first message to the agent and save it in the project root as `AGENTS.md` and `GEMINI.md`.** Then paste one step at a time. Never paste two steps together.

@@ -3,6 +3,7 @@
 > **11:40 UPDATE: use Vertex AI, not the free key.** Every Gemini endpoint below has been switched to Vertex (hackathon project `gdp-event-ciuati`). Read `VERTEX_SWITCH.md` first. There is no daily TTS cap on Vertex: ignore any '10 requests per day' / `gemini-3.8-flash-lite-tts` fallback text below. Deploy with `--project gdp-event-ciuati`.
 
 
+
 **Submit by 14:00** · Luma link · repo public · Cloud Run URL public · deck `deck/deck.pdf` · description in `SUBMISSION_TEXT.md` (239 words)
 
 ## Before the train
