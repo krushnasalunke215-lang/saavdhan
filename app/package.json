@@ -1,0 +1,19 @@
+{
+  "name": "saavdhan",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "build": "esbuild src/app.js --bundle --format=esm --target=es2022 --outfile=public/app.bundle.js"
+  },
+  "dependencies": {
+    "@anam-ai/js-sdk": "4.30.1",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

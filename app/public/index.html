@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="mr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>सावधान · Saavdhan</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="phone">
+    <section id="start" class="screen active">
+      <div class="start-wrap">
+        <div class="brand">
+          <h1 class="brand-mr">सावधान</h1>
+          <p class="brand-en">S A A V D H A N</p>
+        </div>
+        <p class="subtitle">फसवणुकीचा सराव कॉल · a practice scam call, so a real one cannot fool you</p>
+        <button id="startBtn" type="button">
+          <span class="btn-main">सराव सुरू करा</span>
+          <span class="btn-sub">Start practice call</span>
+        </button>
+        <p id="status" class="status-line"></p>
+        <div class="settings-wrap">
+          <button id="setBtn" type="button" class="pill-btn">settings</button>
+          <div id="settings" class="hide">
+            <label><input type="checkbox" id="optCam" checked> camera</label>
+            <label><input type="checkbox" id="optAmb"> ambience</label>
+            <label><input type="checkbox" id="optDbg"> debug</label>
+            <label><input type="checkbox" id="optNoAvatar"> still photo</label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="call" class="screen">
+      <video id="officer" autoplay playsinline></video>
+      <img id="officerStill" src="/assets/officer.jpg" alt="Practice officer" hidden>
+
+      <div class="call-top">
+        <div class="caller-meta">
+          <div class="caller-name">Inspector Rathod</div>
+          <div class="caller-sub">Mumbai Crime Branch</div>
+          <div class="practice-pill">सराव · PRACTICE</div>
+        </div>
+        <div class="top-right">
+          <div class="timer-row">
+            <span id="timer" class="timer-pill">00:00</span>
+            <button id="infoBtn" type="button" class="info-btn" title="Debug">i</button>
+          </div>
+          <div id="judgeLine" class="judge-line hide"></div>
+        </div>
+      </div>
+
+      <div id="veil" class="veil">
+        <div class="practice-pill">सराव · PRACTICE</div>
+        <div class="veil-name">Inspector Rathod</div>
+        <div class="veil-sub">calling…</div>
+      </div>
+
+      <div id="dbgLine" class="dbg-line hide"></div>
+
+      <div id="listenPill" class="listen-pill hide">
+        <span class="bars"><i></i><i></i><i></i></span>
+        <span>listening…</span>
+      </div>
+
+      <video id="selfCam" class="self-cam" autoplay playsinline muted></video>
+
+      <div class="call-controls">
+        <button id="micBtn" type="button" class="ctrl-btn" title="Mute">🎤</button>
+        <button id="camBtn" type="button" class="ctrl-btn" title="Camera">📷</button>
+        <button id="hangupBtn" type="button" class="ctrl-btn end-btn" title="End call">📵</button>
+        <button id="ambBtn" type="button" class="ctrl-btn" title="Ambience">🔊</button>
+      </div>
+    </section>
+
+    <section id="coach" class="screen">
+      <div class="coach-wrap">
+        <div class="coach-pills">
+          <span class="practice-pill">सराव · PRACTICE</span>
+          <span class="done-pill">सराव संपला</span>
+        </div>
+        <h2 id="coachTitle" class="coach-title"></h2>
+        <div id="trickChips" class="trick-chips"></div>
+        <div id="coachHint" class="coach-hint">ऐका…</div>
+        <div id="coachLines" class="coach-lines"></div>
+        <div class="safety-box">
+          <div class="safety-main">पोलीस कधीही व्हिडिओ कॉलवर OTP मागत नाहीत.</div>
+          <div class="safety-sub">फोन कट करा · घरच्यांना फोन करा · हेल्पलाइन <span class="helpline">1930</span></div>
+        </div>
+        <button id="coachDoneBtn" type="button" class="coach-done-btn">पूर्ण झाले</button>
+      </div>
+    </section>
+
+    <section id="ended" class="screen">
+      <div class="ended-wrap">
+        <div class="practice-pill">सराव · PRACTICE</div>
+        <h2>सराव कॉल समाप्त</h2>
+        <p id="endedReason" class="ended-reason"></p>
+        <button id="againBtn" type="button" class="again-btn">पुन्हा सराव करा</button>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/app.bundle.js"></script>
+</body>
+</html>
