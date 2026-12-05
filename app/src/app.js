@@ -91,8 +91,9 @@ function schedulePcm24k(bytes, isOfficer) {
   if (S.playCtx.state === 'suspended') {
     S.playCtx.resume().catch(() => {});
   }
-  const usable = bytes.byteLength - (bytes.byteLength % 2);
-  const view = new Int16Array(bytes.buffer, bytes.byteOffset, usable / 2);
+  const aligned = bytes.byteOffset % 2 === 0 ? bytes : bytes.slice();
+  const usable = aligned.byteLength - (aligned.byteLength % 2);
+  const view = new Int16Array(aligned.buffer, aligned.byteOffset, usable / 2);
   const floatBuf = S.playCtx.createBuffer(1, view.length, 24000);
   const out = floatBuf.getChannelData(0);
   for (let i = 0; i < view.length; i += 1) {
@@ -442,7 +443,7 @@ function openCallSocket() {
       const view = new Uint8Array(evt.data);
       if (view.byteLength < 2) return;
       const kind = view[0];
-      const pcm = view.subarray(1);
+      const pcm = new Uint8Array(evt.data.slice(1));
       if (kind === 1 && !S.flipped) {
         if (S.noAvatar) {
           schedulePcm24k(pcm, true);
@@ -466,8 +467,8 @@ function openCallSocket() {
       case 'live_ready':
         S.liveReady = true;
         setDbg('live_ready');
-        try { await startMic(); } catch (err) { setDbg(`mic err: ${err.message}`); }
         maybeSendAvatarReady();
+        startMic().catch((err) => setDbg(`mic err: ${err.message}`));
         break;
       case 'officer_start':
         setDbg(`officer #${msg.n} (${msg.wait_sent_s}s) ${msg.heard || ''}`);
