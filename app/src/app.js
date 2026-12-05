@@ -407,8 +407,25 @@ function toggleAmbience(forceState) {
   }
 }
 
+const COACH_UI = {
+  mr: {
+    safetyMain: 'पोलीस कधीही व्हिडिओ कॉलवर OTP मागत नाहीत.',
+    safetySub: 'फोन कट करा · घरच्यांना फोन करा · हेल्पलाइन',
+    done: 'पूर्ण झाले'
+  },
+  hi: {
+    safetyMain: 'पुलिस कभी भी वीडियो कॉल पर OTP नहीं माँगती।',
+    safetySub: 'फ़ोन काटें · घरवालों को फ़ोन करें · हेल्पलाइन',
+    done: 'हो गया'
+  }
+};
+
 function renderCoachScreen(msg) {
   S.coachLang = msg.lang || 'mr';
+  const ui = COACH_UI[S.coachLang] || COACH_UI.mr;
+  $('safetyMain').textContent = ui.safetyMain;
+  $('safetySub').textContent = ui.safetySub;
+  $('coachDoneBtn').textContent = ui.done;
   $('coachTitle').textContent = msg.title || '';
   $('coachLines').innerHTML = '';
   $('coachHint').textContent = S.coachLang === 'hi' ? 'सुनिए…' : 'ऐका…';

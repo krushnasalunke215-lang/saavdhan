@@ -6791,8 +6791,24 @@ function toggleAmbience(forceState) {
     });
   }
 }
+var COACH_UI = {
+  mr: {
+    safetyMain: "\u092A\u094B\u0932\u0940\u0938 \u0915\u0927\u0940\u0939\u0940 \u0935\u094D\u0939\u093F\u0921\u093F\u0913 \u0915\u0949\u0932\u0935\u0930 OTP \u092E\u093E\u0917\u0924 \u0928\u093E\u0939\u0940\u0924.",
+    safetySub: "\u092B\u094B\u0928 \u0915\u091F \u0915\u0930\u093E \xB7 \u0918\u0930\u091A\u094D\u092F\u093E\u0902\u0928\u093E \u092B\u094B\u0928 \u0915\u0930\u093E \xB7 \u0939\u0947\u0932\u094D\u092A\u0932\u093E\u0907\u0928",
+    done: "\u092A\u0942\u0930\u094D\u0923 \u091D\u093E\u0932\u0947"
+  },
+  hi: {
+    safetyMain: "\u092A\u0941\u0932\u093F\u0938 \u0915\u092D\u0940 \u092D\u0940 \u0935\u0940\u0921\u093F\u092F\u094B \u0915\u0949\u0932 \u092A\u0930 OTP \u0928\u0939\u0940\u0902 \u092E\u093E\u0901\u0917\u0924\u0940\u0964",
+    safetySub: "\u092B\u093C\u094B\u0928 \u0915\u093E\u091F\u0947\u0902 \xB7 \u0918\u0930\u0935\u093E\u0932\u094B\u0902 \u0915\u094B \u092B\u093C\u094B\u0928 \u0915\u0930\u0947\u0902 \xB7 \u0939\u0947\u0932\u094D\u092A\u0932\u093E\u0907\u0928",
+    done: "\u0939\u094B \u0917\u092F\u093E"
+  }
+};
 function renderCoachScreen(msg) {
   S.coachLang = msg.lang || "mr";
+  const ui = COACH_UI[S.coachLang] || COACH_UI.mr;
+  $("safetyMain").textContent = ui.safetyMain;
+  $("safetySub").textContent = ui.safetySub;
+  $("coachDoneBtn").textContent = ui.done;
   $("coachTitle").textContent = msg.title || "";
   $("coachLines").innerHTML = "";
   $("coachHint").textContent = S.coachLang === "hi" ? "\u0938\u0941\u0928\u093F\u090F\u2026" : "\u0910\u0915\u093E\u2026";
