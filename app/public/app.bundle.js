@@ -6409,6 +6409,7 @@ var S = {
   flipped: false,
   coachSpeaking: false,
   coachLang: "mr",
+  voiceOption: "say",
   micMuted: false,
   camOn: true,
   micCtx: null,
@@ -6796,7 +6797,7 @@ function openCallSocket() {
   ws.onopen = () => {
     sendJson({
       type: "start",
-      option: "say",
+      option: S.voiceOption,
       camera: $("optCam").checked,
       noavatar: S.noAvatar
     });
@@ -6943,6 +6944,14 @@ async function init() {
     $("status").textContent = `ready \xB7 gemini: ${st.keys?.gemini ? "yes" : "no"} \xB7 anam: ${anamTxt}`;
   } catch {
     $("status").textContent = "status check failed";
+  }
+  for (const btn of document.querySelectorAll(".voice-opt")) {
+    btn.addEventListener("click", () => {
+      S.voiceOption = btn.dataset.voice === "live" ? "live" : "say";
+      for (const b of document.querySelectorAll(".voice-opt")) {
+        b.classList.toggle("active", b === btn);
+      }
+    });
   }
   $("setBtn").addEventListener("click", () => {
     $("settings").classList.toggle("hide");

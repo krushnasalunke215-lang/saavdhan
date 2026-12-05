@@ -77,6 +77,43 @@ html, body {
   max-width: 320px;
 }
 
+.voice-pick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+  max-width: 320px;
+}
+
+.voice-opt {
+  border: 1px solid #334155;
+  background: #161b22;
+  color: #cbd5e1;
+  border-radius: 14px;
+  padding: 10px 8px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.voice-opt.active {
+  border-color: var(--accent);
+  background: rgba(250, 204, 21, 0.14);
+  color: #fff;
+}
+
+.v-title {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.v-sub {
+  font-size: 11px;
+  opacity: 0.78;
+}
+
 #startBtn {
   width: 100%;
   max-width: 320px;

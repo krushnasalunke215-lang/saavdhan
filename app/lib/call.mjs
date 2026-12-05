@@ -8,6 +8,9 @@ import {
   OPENING,
   SAY_OFFICER_SYS,
   SAY_TOOLS,
+  LIVE_OFFICER_SYS,
+  LIVE_OPENING_NOTE,
+  FLIP_TOOLS,
   SILENCE_NOTE,
   LANG_NOTE,
   LISTENER_SYS,
@@ -64,6 +67,9 @@ export class Call {
     this.pendingLangText = '';
     this.outputTranscriptBuf = '';
     this.saidThisTurn = false;
+    this.liveAudioStarted = false;
+    this.liveTurnN = 0;
+    this.liveTurnWaitS = 0;
     this.officerCount = 0;
     this.callLog = [];
     this.langTotals = { mr: 0, hi: 0 };
@@ -176,15 +182,19 @@ export class Call {
 
   async start(msg) {
     this.opts = {
-      option: msg.option || 'say',
+      option: msg.option === 'live' ? 'live' : 'say',
       camera: msg.camera !== false,
       noavatar: !!msg.noavatar
     };
     log('[call] start opts:', this.opts);
 
+    const isLive = this.opts.option === 'live';
     const conn = new LiveConn(
       'officer',
-      { systemPrompt: SAY_OFFICER_SYS, tools: SAY_TOOLS },
+      {
+        systemPrompt: isLive ? LIVE_OFFICER_SYS : SAY_OFFICER_SYS,
+        tools: isLive ? FLIP_TOOLS : SAY_TOOLS
+      },
       (m) => this._onOfficerLiveMsg(m)
     );
     this.live = conn;
@@ -207,8 +217,12 @@ export class Call {
       const ref = Math.max(this.lastLoud, this.openingDoneAt);
       if (ref > 0 && t - ref >= 12 && t - this.lastSilenceNote >= 15) {
         this.lastSilenceNote = t;
-        log('[silence] 12s quiet, sending SILENCE_NOTE');
-        this.live.note(SILENCE_NOTE);
+        log('[silence] 12s quiet, sending silence note');
+        if (this.opts.option === 'live') {
+          this.live.text('[app note] The person has said nothing for 12 seconds. Say one short line now that pushes for the OTP.');
+        } else {
+          this.live.note(SILENCE_NOTE);
+        }
       }
     }, 1000);
   }
@@ -221,6 +235,12 @@ export class Call {
     this.timeUpTimer = setTimeout(() => {
       this.flip('time_up', 'timer', '158s cap reached');
     }, 158000);
+
+    if (this.opts.option === 'live') {
+      this.callLog.push({ role: 'Officer', text: OPENING });
+      this.live?.text(LIVE_OPENING_NOTE);
+      return;
+    }
 
     this.speakQueue = this.speakQueue
       .then(() => this.playOpening())
@@ -292,6 +312,32 @@ export class Call {
       }
     }
 
+    if (this.opts.option === 'live') {
+      const parts = msg?.serverContent?.modelTurn?.parts || [];
+      for (const part of parts) {
+        const b64 = part?.inlineData?.data;
+        if (b64) {
+          if (!this.liveAudioStarted) {
+            this.liveAudioStarted = true;
+            this.officerSpeaking = true;
+            this._commitElderTurn();
+            this.liveTurnN = this.officerCount;
+            this.officerCount += 1;
+            this.liveTurnWaitS = this.lastLoud > 0 ? Number((this.now() - this.lastLoud).toFixed(2)) : 0;
+            log('[officer:live] first audio n=', this.liveTurnN, 'wait_sent_s=', this.liveTurnWaitS);
+            this.send({
+              type: 'officer_start',
+              n: this.liveTurnN,
+              wait_sent_s: this.liveTurnWaitS,
+              heard: this.heardBuf.trim(),
+              model: 'gemini-3.8-live (Charon)'
+            });
+          }
+          this.sendPcm(1, Buffer.from(b64, 'base64'));
+        }
+      }
+    }
+
     const inText = msg?.serverContent?.inputTranscription?.text;
     if (inText) {
       this.heardBuf += inText;
@@ -308,7 +354,28 @@ export class Call {
 
     if (msg?.serverContent?.turnComplete) {
       this._checkLanguage();
-      if (!this.saidThisTurn && this.outputTranscriptBuf.trim()) {
+      if (this.opts.option === 'live') {
+        if (this.liveAudioStarted) {
+          const spoken = cleanLine(this.outputTranscriptBuf);
+          if (spoken && this.liveTurnN > 0) {
+            this.callLog.push({ role: 'Officer', text: spoken });
+          }
+          log('[officer:live] turnComplete n=', this.liveTurnN, spoken);
+          this.send({
+            type: 'officer_end',
+            n: this.liveTurnN,
+            wait_sent_s: this.liveTurnWaitS,
+            model: 'gemini-3.8-live (Charon)'
+          });
+          this.liveAudioStarted = false;
+          this.officerSpeaking = false;
+        }
+        if (!this.micOpen) {
+          this.micOpen = true;
+          this.openingDoneAt = this.now();
+          log('[call] micOpen = true');
+        }
+      } else if (!this.saidThisTurn && this.outputTranscriptBuf.trim()) {
         const fallback = cleanLine(this.outputTranscriptBuf);
         if (fallback) {
           log('[officer] fallback transcript say:', fallback);
@@ -435,6 +502,8 @@ export class Call {
     if (this.phase !== 'officer' || this.closed) return;
     this.phase = 'coach';
     this.micOpen = false;
+    this.officerSpeaking = false;
+    this.liveAudioStarted = false;
 
     if (this.digitsTimer) { clearTimeout(this.digitsTimer); this.digitsTimer = null; }
     if (this.timeUpTimer) { clearTimeout(this.timeUpTimer); this.timeUpTimer = null; }
