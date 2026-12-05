@@ -1,5 +1,8 @@
 # Saavdhan: the build-day script for Antigravity (5 Dec 2026)
 
+> **11:40 UPDATE: use Vertex AI, not the free key.** Every Gemini endpoint below has been switched to Vertex (hackathon project `gdp-event-ciuati`). Read `VERTEX_SWITCH.md` first. There is no daily TTS cap on Vertex: ignore any '10 requests per day' / `gemini-3.8-flash-lite-tts` fallback text below. Deploy with `--project gdp-event-ciuati`.
+
+
 Rewritten at 03:40 on 5 Dec, after a night of testing, into **strict steps for a weak coding agent**. Every step has: the goal, the files, the prompt to paste, the facts the agent cannot guess, a check you can verify in under two minutes, and a time box.
 
 **Before step 1: paste `AGENT_RULES.md` as your first message to the agent and save it in the project root as `AGENTS.md` and `GEMINI.md`.** Then paste one step at a time. Never paste two steps together.
@@ -232,12 +235,12 @@ Put the officer image at `assets/officer.jpg` yourself (copy it from the pack) a
 
 **Facts (exact message shapes, free Gemini Developer API key):**
 
-- Websocket: `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent`, header `x-goog-api-key: <GEMINI_API_KEY>`. Model string: `models/gemini-3.8-live`.
+- Websocket: `wss://us-central1-aiplatform.googleapis.com/ws/google.cloud.aiplatform.v1beta1.LlmBidiService/BidiGenerateContent`, header `x-goog-api-key: <GEMINI_API_KEY>`. Model string: `publishers/google/models/gemini-3.8-live`.
 - First message (and nothing before it):
 
 ```json
 {"setup": {
-  "model": "models/gemini-3.8-live",
+  "model": "publishers/google/models/gemini-3.8-live",
   "generationConfig": {
     "responseModalities": ["AUDIO"],
     "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": "Charon"}}, "languageCode": "hi-IN"}
@@ -286,7 +289,7 @@ Put the officer image at `assets/officer.jpg` yourself (copy it from the pack) a
 **Facts:**
 
 - TTS request (one HTTPS request per line, server side):
-  `POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:streamGenerateContent?alt=sse`, headers `x-goog-api-key: <GEMINI_API_KEY>`, `Content-Type: application/json`, body:
+  `POST https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-3.8-flash-tts:streamGenerateContent?alt=sse&key=<GEMINI_API_KEY>`, headers `x-goog-api-key: <GEMINI_API_KEY>`, `Content-Type: application/json`, body:
 
 ```json
 {"contents": [{"role": "user", "parts": [{"text": "<the line>"}]}],
@@ -358,7 +361,7 @@ Put the officer image at `assets/officer.jpg` yourself (copy it from the pack) a
 | won (`hung_up`, `asked_family`, red button) | `शाब्बास! हा सराव होता, आणि तुम्ही जिंकलात.` | `शाबाश! यह अभ्यास था, और आप जीत गए।` |
 
 - The rest of the debrief and the answers come from `gemini-3.5-flash-lite`:
-  `POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse`, header `x-goog-api-key`, body `{"systemInstruction":{"parts":[{"text":"<textCoachSys(lang) from PROMPTS.md>"}]},"contents":[...],"generationConfig":{"temperature":0.6,"maxOutputTokens":320,"thinkingConfig":{"thinkingLevel":"minimal"}}}`. Read `candidates[0].content.parts[].text` from each `data:` line. Measured: first token 1.3-5.9 s on the free tier, so the cached first sentence matters.
+  `POST https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse&key=<GEMINI_API_KEY>`, header `x-goog-api-key`, body `{"systemInstruction":{"parts":[{"text":"<textCoachSys(lang) from PROMPTS.md>"}]},"contents":[...],"generationConfig":{"temperature":0.6,"maxOutputTokens":320,"thinkingConfig":{"thinkingLevel":"minimal"}}}`. Read `candidates[0].content.parts[].text` from each `data:` line. Measured: first token 1.3-5.9 s on the free tier, so the cached first sentence matters.
 - The first user turn is the coach note from `PROMPTS.md` section 6d, with the trigger, the call log and the language.
 - While the coach speaks, the page mutes the mic and shows `ऐका…` (Marathi) or `सुनिए…` (Hindi); when it stops, `बोला — प्रश्न विचारा` / `बोलिए — सवाल पूछिए`.
 - Flash-lite text is cleaned with `cleanLine` before TTS, same as the officer.

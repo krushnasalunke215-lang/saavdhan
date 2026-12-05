@@ -1,5 +1,8 @@
 # Saavdhan: final prompts (ready to paste)
 
+> **11:40 UPDATE: use Vertex AI, not the free key.** Every Gemini endpoint below has been switched to Vertex (hackathon project `gdp-event-ciuati`). Read `VERTEX_SWITCH.md` first. There is no daily TTS cap on Vertex: ignore any '10 requests per day' / `gemini-3.8-flash-lite-tts` fallback text below. Deploy with `--project gdp-event-ciuati`.
+
+
 Rewritten at 04:00 on 5 Dec, after the user's feedback ("the Charon voice is robotic, we need the Marathi one", "he opens his mouth too much", "it should always proceed toward getting the OTP"). **This file is generated from the prompts that were actually tested last night** (`make_prompts_md.mjs` reads `research\saavdhan_test\live_page\prompts.mjs`), so the text here is character for character what ran.
 
 **How to use it:** copy this file into the repo as `docs/PROMPTS.md` before the build starts. The steps in `ANTIGRAVITY_BUILD.md` tell the agent to copy each block below verbatim into `lib/prompts.mjs`. Do not let the agent rewrite them.
