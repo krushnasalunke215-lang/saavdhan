@@ -5,10 +5,11 @@ const LIVE_URL = 'wss://us-central1-aiplatform.googleapis.com/ws/google.cloud.ai
 const MODEL = 'publishers/google/models/gemini-3.8-live';
 
 export class LiveConn {
-  constructor(name, setupArgs, onMessage) {
+  constructor(name, setupArgs, onMessage, onClose) {
     this.name = name;
     this.setupArgs = setupArgs;
     this.onMessage = onMessage;
+    this.onClose = onClose;
     this.ws = null;
     this.closed = false;
   }
@@ -115,6 +116,8 @@ export class LiveConn {
           const err = new Error(`Live closed during setup (${code}) ${reason}`);
           err.code = code;
           finishReject(err);
+        } else if (!this.closed && this.ws === ws && this.onClose) {
+          this.onClose(code);
         }
       });
 

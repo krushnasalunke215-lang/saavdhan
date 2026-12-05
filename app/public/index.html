@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>सावधान · Saavdhan</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -15,16 +16,6 @@
           <p class="brand-en">S A A V D H A N</p>
         </div>
         <p class="subtitle">फसवणुकीचा सराव कॉल · a practice scam call, so a real one cannot fool you</p>
-        <div id="voicePick" class="voice-pick" role="group" aria-label="Officer voice">
-          <button type="button" class="voice-opt active" data-voice="say">
-            <span class="v-title">मराठी आवाज</span>
-            <span class="v-sub">mr-in-assistant-2</span>
-          </button>
-          <button type="button" class="voice-opt" data-voice="live">
-            <span class="v-title">Live Voice</span>
-            <span class="v-sub">Charon · hi-IN</span>
-          </button>
-        </div>
         <button id="startBtn" type="button">
           <span class="btn-main">सराव सुरू करा</span>
           <span class="btn-sub">Start practice call</span>
@@ -37,6 +28,7 @@
             <label><input type="checkbox" id="optAmb"> ambience</label>
             <label><input type="checkbox" id="optDbg"> debug</label>
             <label><input type="checkbox" id="optNoAvatar"> still photo</label>
+            <label><input type="checkbox" id="optLive"> Live voice (Charon)</label>
           </div>
         </div>
       </div>
@@ -53,10 +45,7 @@
           <div class="practice-pill">सराव · PRACTICE</div>
         </div>
         <div class="top-right">
-          <div class="timer-row">
-            <span id="timer" class="timer-pill">00:00</span>
-            <button id="infoBtn" type="button" class="info-btn" title="Debug">i</button>
-          </div>
+          <span id="timer" class="timer-pill">00:00</span>
           <div id="judgeLine" class="judge-line hide"></div>
         </div>
       </div>
@@ -69,18 +58,16 @@
 
       <div id="dbgLine" class="dbg-line hide"></div>
 
-      <div id="listenPill" class="listen-pill hide">
+      <div id="listenPill" class="listen-pill hide" aria-label="listening">
         <span class="bars"><i></i><i></i><i></i></span>
-        <span>listening…</span>
       </div>
 
       <video id="selfCam" class="self-cam" autoplay playsinline muted></video>
 
       <div class="call-controls">
         <button id="micBtn" type="button" class="ctrl-btn" title="Mute">🎤</button>
-        <button id="camBtn" type="button" class="ctrl-btn" title="Camera">📷</button>
         <button id="hangupBtn" type="button" class="ctrl-btn end-btn" title="End call">📵</button>
-        <button id="ambBtn" type="button" class="ctrl-btn" title="Ambience">🔊</button>
+        <button id="camBtn" type="button" class="ctrl-btn" title="Camera">📷</button>
       </div>
     </section>
 

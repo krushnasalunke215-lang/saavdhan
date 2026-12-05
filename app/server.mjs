@@ -149,15 +149,30 @@ server.on('upgrade', (req, socket, head) => {
   });
 });
 
+const activeCalls = new Set();
+
 wss.on('connection', (ws) => {
   const call = new Call(ws, CACHE);
+  activeCalls.add(call);
   log('[ws] connected');
   ws.on('message', (data, isBinary) => call.onMessage(data, isBinary));
-  ws.on('close', () => call.end('ws_closed'));
+  ws.on('close', () => {
+    call.end('ws_closed');
+    activeCalls.delete(call);
+  });
   ws.on('error', (err) => {
     log('[ws] error:', err.message);
     call.end('ws_error');
   });
+});
+
+// Cloud Run sends SIGTERM before stopping an instance: end every call so its
+// Anam session is stopped instead of leaking (Anam allows one at a time).
+process.on('SIGTERM', () => {
+  log('[server] SIGTERM, ending', activeCalls.size, 'call(s)');
+  for (const call of activeCalls) call.end('server_shutdown');
+  server.close();
+  setTimeout(() => process.exit(0), 2000).unref();
 });
 
 await warmCache();

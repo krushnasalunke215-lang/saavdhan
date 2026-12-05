@@ -6425,12 +6425,27 @@ var S = {
   timerIv: 0,
   callStartMs: 0,
   listenHideTimer: 0,
+  avatarTimer: 0,
+  ending: false,
   judgeMode: new URLSearchParams(location.search).get("judge") === "1"
 };
+var AVATAR_READY_TIMEOUT_MS = 2e4;
+var MSG_START_FAILED = "\u0915\u0949\u0932 \u0938\u0941\u0930\u0942 \u0939\u094B\u090A \u0936\u0915\u0932\u093E \u0928\u093E\u0939\u0940. \u092A\u0941\u0928\u094D\u0939\u093E \u092A\u094D\u0930\u092F\u0924\u094D\u0928 \u0915\u0930\u093E.";
+var MSG_CONNECTION_LOST = "\u0915\u0949\u0932 \u0924\u0941\u091F\u0932\u093E. \u092A\u0941\u0928\u094D\u0939\u093E \u092A\u094D\u0930\u092F\u0924\u094D\u0928 \u0915\u0930\u093E.";
 function showScreen(id) {
   for (const el of document.querySelectorAll(".screen")) {
     el.classList.toggle("active", el.id === id);
   }
+}
+function showEnded(errorText = "") {
+  $("endedReason").textContent = errorText;
+  showScreen("ended");
+}
+function failCall(errorText) {
+  if (S.ending) return;
+  S.ending = true;
+  cleanupCall();
+  showEnded(errorText);
 }
 function setDbg(text) {
   const el = $("dbgLine");
@@ -6537,11 +6552,30 @@ function watchAnamAudio(stream) {
   S.anaRaf = requestAnimationFrame(tick);
 }
 function enableStillFallback() {
+  if (S.avatarTimer) {
+    clearTimeout(S.avatarTimer);
+    S.avatarTimer = 0;
+  }
   S.noAvatar = true;
   $("officer").hidden = true;
   $("officerStill").hidden = false;
   $("veil").classList.add("hide");
   maybeSendAvatarReady();
+}
+function dropAvatar(reason) {
+  if (S.noAvatar || S.flipped || S.ending) return;
+  console.warn("avatar dropped, using still photo:", reason);
+  setDbg(`avatar: ${reason}`);
+  const client = S.client;
+  S.client = null;
+  S.audioIn = null;
+  if (client) {
+    try {
+      client.stopStreaming();
+    } catch {
+    }
+  }
+  enableStillFallback();
 }
 async function startAvatar() {
   if ($("optNoAvatar").checked) {
@@ -6567,6 +6601,10 @@ async function startAvatar() {
     const client = createClient(sessionToken, { disableInputAudio: true });
     S.client = client;
     let videoStarted = false;
+    S.avatarTimer = setTimeout(() => {
+      S.avatarTimer = 0;
+      if (!videoStarted && S.client === client) dropAvatar("video did not start in time");
+    }, AVATAR_READY_TIMEOUT_MS);
     client.addListener(AnamEvent.SESSION_READY, (id) => {
       console.log("anam session ready", account, id);
       if (S.flipped || !S.ws || S.ws.readyState !== WebSocket.OPEN) {
@@ -6589,6 +6627,10 @@ async function startAvatar() {
       if (S.flipped) return;
       console.log("anam video play started");
       videoStarted = true;
+      if (S.avatarTimer) {
+        clearTimeout(S.avatarTimer);
+        S.avatarTimer = 0;
+      }
       $("veil").classList.add("hide");
       if (S.audioIn) {
         S.avatarReadyPending = true;
@@ -6614,8 +6656,10 @@ async function startAvatar() {
     });
     client.addListener(AnamEvent.CONNECTION_CLOSED, (reason, details) => {
       console.log("anam connection closed", reason, details);
+      if (S.client === client) dropAvatar(`connection closed: ${reason}`);
     });
     await client.streamToVideoElement("officer");
+    if (S.client !== client) return;
     if (S.flipped) {
       try {
         client.interruptPersona();
@@ -6634,6 +6678,11 @@ async function startAvatar() {
       channels: 1
     });
     if (videoStarted || !$("officer").paused) {
+      videoStarted = true;
+      if (S.avatarTimer) {
+        clearTimeout(S.avatarTimer);
+        S.avatarTimer = 0;
+      }
       $("veil").classList.add("hide");
       S.avatarReadyPending = true;
       maybeSendAvatarReady();
@@ -6641,7 +6690,11 @@ async function startAvatar() {
   } catch (err) {
     console.warn("avatar failed, using still photo:", err);
     setDbg(`avatar err: ${err.message}`);
-    if (!S.flipped) enableStillFallback();
+    if (S.client) {
+      dropAvatar(`error: ${err.message}`);
+    } else if (!S.flipped && !S.ending) {
+      enableStillFallback();
+    }
   }
 }
 async function startMic() {
@@ -6710,7 +6763,6 @@ async function startCamera() {
 function toggleAmbience(forceState) {
   const next = forceState !== void 0 ? forceState : !S.ambOn;
   S.ambOn = next;
-  $("ambBtn").classList.toggle("off", !next);
   if (next) {
     if (!S.ambCtx) {
       const ctx = new AudioContext();
@@ -6746,7 +6798,10 @@ function renderCoachScreen(msg) {
   $("coachHint").textContent = S.coachLang === "hi" ? "\u0938\u0941\u0928\u093F\u090F\u2026" : "\u0910\u0915\u093E\u2026";
   const chipsEl = $("trickChips");
   chipsEl.innerHTML = "";
+  const shownQuotes = /* @__PURE__ */ new Set();
   for (const trick of msg.tricks || []) {
+    const quote = trick.quote && !shownQuotes.has(trick.quote) ? trick.quote : "";
+    if (quote) shownQuotes.add(quote);
     const div = document.createElement("div");
     div.className = "trick-chip";
     div.innerHTML = `
@@ -6757,7 +6812,7 @@ function renderCoachScreen(msg) {
       </div>
     `;
     div.querySelector(".chip-label").textContent = trick.label;
-    div.querySelector(".chip-quote").textContent = trick.quote ? `\u201C${trick.quote}\u2026\u201D` : "";
+    div.querySelector(".chip-quote").textContent = quote ? `\u201C${quote}\u2026\u201D` : "";
     chipsEl.appendChild(div);
   }
 }
@@ -6778,16 +6833,21 @@ function cleanupCall() {
     clearTimeout(S.listenHideTimer);
     S.listenHideTimer = 0;
   }
+  if (S.avatarTimer) {
+    clearTimeout(S.avatarTimer);
+    S.avatarTimer = 0;
+  }
   if (S.client) {
-    try {
-      S.client.interruptPersona();
-    } catch {
-    }
-    try {
-      S.client.stopStreaming();
-    } catch {
-    }
+    const client = S.client;
     S.client = null;
+    try {
+      client.interruptPersona();
+    } catch {
+    }
+    try {
+      client.stopStreaming();
+    } catch {
+    }
   }
   S.audioIn = null;
   if (S.micStream) {
@@ -6833,6 +6893,11 @@ function openCallSocket() {
     if (S.anamSession) {
       sendJson({ type: "anam_session", ...S.anamSession });
     }
+  };
+  ws.onclose = () => {
+    if (S.ws !== ws) return;
+    console.warn("call socket closed unexpectedly");
+    failCall(MSG_CONNECTION_LOST);
   };
   ws.onmessage = async (evt) => {
     if (evt.data instanceof ArrayBuffer) {
@@ -6919,12 +6984,14 @@ function openCallSocket() {
         $("coachHint").textContent = S.coachLang === "hi" ? "\u092C\u094B\u0932\u093F\u090F \u2014 \u0938\u0935\u093E\u0932 \u092A\u0942\u091B\u093F\u090F" : "\u092C\u094B\u0932\u093E \u2014 \u092A\u094D\u0930\u0936\u094D\u0928 \u0935\u093F\u091A\u093E\u0930\u093E";
         break;
       case "fatal":
-        setDbg(`fatal: ${msg.message}`);
+        console.warn("call failed on server:", msg.message);
+        failCall(MSG_START_FAILED);
         break;
       case "ended":
+        if (S.ending) break;
+        S.ending = true;
         cleanupCall();
-        $("endedReason").textContent = msg.reason || "";
-        showScreen("ended");
+        showEnded("");
         break;
       default:
         break;
@@ -6954,6 +7021,8 @@ function unlockAudio() {
   }
 }
 async function beginCall() {
+  if ($("startBtn").disabled) return;
+  $("startBtn").disabled = true;
   Object.assign(S, {
     ws: null,
     client: null,
@@ -6967,7 +7036,10 @@ async function beginCall() {
     coachSpeaking: false,
     micMuted: false,
     officerAudibleUntil: 0,
-    playNextTime: 0
+    playNextTime: 0,
+    avatarTimer: 0,
+    ending: false,
+    voiceOption: $("optLive").checked ? "live" : "say"
   });
   unlockAudio();
   $("officer").hidden = false;
@@ -6988,24 +7060,24 @@ async function init() {
   try {
     const res = await fetch("/api/status");
     const st = await res.json();
-    const anamTxt = st.keys?.anam?.length ? st.keys.anam.join(", ") : "none";
-    $("status").textContent = `ready \xB7 gemini: ${st.keys?.gemini ? "yes" : "no"} \xB7 anam: ${anamTxt}`;
+    if (!st.keys?.gemini) $("status").textContent = "server not ready (Gemini key missing)";
   } catch {
-    $("status").textContent = "status check failed";
-  }
-  for (const btn of document.querySelectorAll(".voice-opt")) {
-    btn.addEventListener("click", () => {
-      S.voiceOption = btn.dataset.voice === "live" ? "live" : "say";
-      for (const b of document.querySelectorAll(".voice-opt")) {
-        b.classList.toggle("active", b === btn);
-      }
-    });
+    $("status").textContent = "server not reachable";
   }
   $("setBtn").addEventListener("click", () => {
     $("settings").classList.toggle("hide");
   });
-  $("infoBtn").addEventListener("click", () => {
-    $("dbgLine").classList.toggle("hide");
+  window.addEventListener("pagehide", () => {
+    if (S.anamSession && !S.flipped) {
+      const body = JSON.stringify({ sessionId: S.anamSession.id, account: S.anamSession.account });
+      navigator.sendBeacon("/api/anam-stop", new Blob([body], { type: "application/json" }));
+    }
+    if (S.ws) {
+      try {
+        S.ws.close();
+      } catch {
+      }
+    }
   });
   $("micBtn").addEventListener("click", () => {
     S.micMuted = !S.micMuted;
@@ -7016,10 +7088,18 @@ async function init() {
     $("camBtn").classList.toggle("off", !S.camOn);
     $("selfCam").classList.toggle("hide", !S.camOn);
   });
-  $("ambBtn").addEventListener("click", () => toggleAmbience());
   $("hangupBtn").addEventListener("click", () => sendJson({ type: "hangup" }));
-  $("coachDoneBtn").addEventListener("click", () => sendJson({ type: "end", reason: "coach_done" }));
-  $("againBtn").addEventListener("click", () => showScreen("start"));
+  $("coachDoneBtn").addEventListener("click", () => {
+    if (S.ws && S.ws.readyState === WebSocket.OPEN) {
+      sendJson({ type: "end", reason: "coach_done" });
+    } else {
+      failCall("");
+    }
+  });
+  $("againBtn").addEventListener("click", () => {
+    $("startBtn").disabled = false;
+    showScreen("start");
+  });
   $("startBtn").addEventListener("click", () => beginCall());
 }
 init();

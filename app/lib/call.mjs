@@ -127,7 +127,8 @@ export class Call {
       case 'start':
         this.start(msg).catch((err) => {
           log('[call] start failed:', err.message);
-          this.send({ type: 'fatal', message: err.message });
+          this.send({ type: 'fatal', message: 'live_failed' });
+          this.end('start_failed');
         });
         break;
       case 'avatar_ready':
@@ -189,16 +190,28 @@ export class Call {
     log('[call] start opts:', this.opts);
 
     const isLive = this.opts.option === 'live';
-    const conn = new LiveConn(
+    const makeConn = () => new LiveConn(
       'officer',
       {
         systemPrompt: isLive ? LIVE_OFFICER_SYS : SAY_OFFICER_SYS,
         tools: isLive ? FLIP_TOOLS : SAY_TOOLS
       },
-      (m) => this._onOfficerLiveMsg(m)
+      (m) => this._onOfficerLiveMsg(m),
+      (code) => this._onOfficerLiveClosed(code)
     );
+    let conn = makeConn();
     this.live = conn;
-    await conn.open();
+    try {
+      await conn.open();
+    } catch (err) {
+      if (this.closed) throw err;
+      log('[call] live open failed, retrying once in 1 s:', err.message);
+      await sleep(1000);
+      if (this.closed) throw err;
+      conn = makeConn();
+      this.live = conn;
+      await conn.open();
+    }
     if (this.closed || this.phase !== 'officer') {
       conn.close();
       if (this.live === conn) this.live = null;
@@ -207,6 +220,14 @@ export class Call {
 
     this.send({ type: 'live_ready' });
     this._startSilenceLoop();
+  }
+
+  // Gemini Live dropped in the middle of the officer call: move to the coach
+  // instead of leaving the elder on a call where nobody answers.
+  _onOfficerLiveClosed(code) {
+    if (this.closed || this.phase !== 'officer') return;
+    log('[call] officer live closed unexpectedly, code', code);
+    this.flip('time_up', 'live_closed', `live closed ${code}`);
   }
 
   _startSilenceLoop() {
